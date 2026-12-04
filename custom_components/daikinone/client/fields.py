@@ -13,6 +13,7 @@ from custom_components.daikinone.client.wire import (
     RuntimeField,
     Sentinel,
     StringField,
+    TempDifferenceField,
     TempField,
     UnitTypeField,
 )
@@ -128,6 +129,7 @@ F_COIL_UNIT_TYPE = UnitTypeField("ctCoilUnitType")
 F_EEV_SERIAL = StringField("ctCoilSerialNoCharacter1_15")
 F_EEV_FIRMWARE = StringField("ctCoilControlSoftwareVersion")
 F_EEV_PRESSURE = IntField("ctEEVCoilPressureSensor", Sentinel.I16)
-F_EEV_SUPERHEAT_TEMP = TempField("ctEEVCoilSuperHeatValue")
-F_EEV_SUBCOOL_TEMP = TempField("ctEEVCoilSubCoolValue")
+# superheat and subcooling are differences, not temperatures; see TempDifferenceField
+F_EEV_SUPERHEAT = TempDifferenceField("ctEEVCoilSuperHeatValue")
+F_EEV_SUBCOOLING = TempDifferenceField("ctEEVCoilSubCoolValue")
 F_EEV_SUCTION_TEMP = TempField("ctEEVCoilSuctionTemperature")

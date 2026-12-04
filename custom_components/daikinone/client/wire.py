@@ -85,6 +85,21 @@ class TempField:
 
 
 @dataclass(frozen=True, slots=True)
+class TempDifferenceField:
+    """int wire value carrying a temperature difference in Fahrenheit, offset by 32.
+
+    Daikin sends superheat and subcooling as if they were absolute
+    Fahrenheit temperatures converted from a Celsius difference
+    (value = 1.8 * diff_C + 32), so the difference is value * scale - 32.
+    Returns degrees Fahrenheit of difference; None when value matches sentinel.
+    """
+
+    key: str
+    sentinel: Sentinel = Sentinel.I16
+    scale: float = 0.1
+
+
+@dataclass(frozen=True, slots=True)
 class RuntimeField:
     """uint hours; None when value matches sentinel."""
 
@@ -137,6 +152,8 @@ def read(data: dict[str, Any], f: FloatField) -> float | None: ...
 @overload
 def read(data: dict[str, Any], f: TempField) -> Temperature | None: ...
 @overload
+def read(data: dict[str, Any], f: TempDifferenceField) -> float | None: ...
+@overload
 def read(data: dict[str, Any], f: RuntimeField) -> timedelta | None: ...
 @overload
 def read(data: dict[str, Any], f: StringField) -> str | None: ...
@@ -161,6 +178,8 @@ def read(data: dict[str, Any], f: Any) -> Any:
             return None
         t = value * f.scale
         return Temperature.from_fahrenheit(t) if f.unit == "F" else Temperature.from_celsius(t)
+    if isinstance(f, TempDifferenceField):
+        return None if value == f.sentinel else round(value * f.scale - 32, 1)
     if isinstance(f, RuntimeField):
         return None if value == f.sentinel else timedelta(hours=value)
     if isinstance(f, StringField):

@@ -254,7 +254,7 @@ def _map_eev_coil(payload: DaikinDeviceDataResponse) -> DaikinEEVCoil | None:
         serial=serial,
         firmware_version=read(payload.data, f.F_EEV_FIRMWARE),
         pressure_psi=read(payload.data, f.F_EEV_PRESSURE),
-        indoor_superheat_temperature=read(payload.data, f.F_EEV_SUPERHEAT_TEMP),
-        liquid_temperature=read(payload.data, f.F_EEV_SUBCOOL_TEMP),
+        superheat_f=read(payload.data, f.F_EEV_SUPERHEAT),
+        subcooling_f=read(payload.data, f.F_EEV_SUBCOOLING),
         suction_temperature=read(payload.data, f.F_EEV_SUCTION_TEMP),
     )

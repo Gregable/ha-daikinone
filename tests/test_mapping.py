@@ -107,8 +107,8 @@ EEV_COIL_DATA: dict[str, Any] = {
     "ctCoilSerialNoCharacter1_15": "EEV-SERIAL      ",
     "ctCoilControlSoftwareVersion": "3.0.0           ",
     "ctEEVCoilPressureSensor": 150,
-    "ctEEVCoilSuperHeatValue": 100,
-    "ctEEVCoilSubCoolValue": 50,
+    "ctEEVCoilSuperHeatValue": 774,
+    "ctEEVCoilSubCoolValue": 585,
     "ctEEVCoilSuctionTemperature": 400,
 }
 
@@ -203,7 +203,7 @@ class TestMappingPreservesValidFields:
         thermostat = daikin_client.get_thermostats()["device123"]
         unit = next(e for e in thermostat.equipment.values() if isinstance(e, DaikinEEVCoil))
         assert unit.pressure_psi is None
-        assert unit.indoor_superheat_temperature is not None
+        assert unit.superheat_f is not None
 
     async def test_humidity_out_of_range_becomes_none(self, daikin_client: DaikinOne) -> None:
         device_data = _make_device()
@@ -491,3 +491,37 @@ class TestEnumSanitization:
             if isinstance(e, DaikinOutdoorUnit)
         )
         assert unit.crank_case_heater is DaikinOutdoorUnitHeaterStatus.UNKNOWN
+
+
+class TestEEVCoilDifferences:
+    """Superheat and subcooling are temperature differences, sent offset by 32 F.
+
+    Checked on a live Daikin Fit (2026-12-02): with the coil at 398 psi
+    (R-32 saturates at 114.4 F) and its suction sensor at 159.6 F, the
+    superheat field read 77.4, i.e. 45.2 F of superheat + 32.
+    """
+
+    async def test_superheat_and_subcooling_are_offset_differences(self, daikin_client: DaikinOne) -> None:
+        device_data = _make_device(EEV_COIL_DATA)
+
+        with patch.object(daikin_client._transport, "request", new_callable=AsyncMock) as mock_req:
+            mock_req.return_value = [device_data]
+            await daikin_client.update()
+
+        thermostat = daikin_client.get_thermostats()["device123"]
+        unit = next(e for e in thermostat.equipment.values() if isinstance(e, DaikinEEVCoil))
+        assert unit.superheat_f == pytest.approx(45.4)
+        assert unit.subcooling_f == pytest.approx(26.5)
+
+    async def test_sentinel_difference_becomes_none(self, daikin_client: DaikinOne) -> None:
+        eev = {**EEV_COIL_DATA, "ctEEVCoilSuperHeatValue": 32767, "ctEEVCoilSubCoolValue": 32767}
+        device_data = _make_device(eev)
+
+        with patch.object(daikin_client._transport, "request", new_callable=AsyncMock) as mock_req:
+            mock_req.return_value = [device_data]
+            await daikin_client.update()
+
+        thermostat = daikin_client.get_thermostats()["device123"]
+        unit = next(e for e in thermostat.equipment.values() if isinstance(e, DaikinEEVCoil))
+        assert unit.superheat_f is None
+        assert unit.subcooling_f is None

@@ -130,8 +130,10 @@ class DaikinOneAirQualitySensorIndoor:
 
 @dataclass
 class DaikinEEVCoil(DaikinEquipment):
-    indoor_superheat_temperature: Temperature | None
-    liquid_temperature: Temperature | None
+    superheat_f: float | None
+    """Superheat at the coil, degrees F of difference."""
+    subcooling_f: float | None
+    """Subcooling at the coil, degrees F of difference (meaningful in heating, when the coil condenses)."""
     suction_temperature: Temperature | None
     pressure_psi: int | None
 
