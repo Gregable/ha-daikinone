@@ -841,34 +841,35 @@ async def async_setup_entry(
                 case DaikinEEVCoil():
                     entities += [
                         DaikinOneEquipmentSensor(
+                            # key kept from when this was mislabeled a temperature, so the
+                            # unique id and entity id survive; the value is a difference
                             description=SensorEntityDescription(
                                 key="indoor_superheat_temperature",
-                                name="Indoor Superheat Temperature",
+                                name="Superheat",
                                 has_entity_name=True,
                                 state_class=SensorStateClass.MEASUREMENT,
-                                device_class=SensorDeviceClass.TEMPERATURE,
-                                native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-                                icon="mdi:thermometer",
+                                native_unit_of_measurement=UnitOfTemperature.FAHRENHEIT,
+                                suggested_display_precision=1,
+                                icon="mdi:thermometer-chevron-up",
                             ),
                             data=data,
                             device=equipment,
-                            attribute=lambda e: (
-                                e.indoor_superheat_temperature.celsius if e.indoor_superheat_temperature else None
-                            ),
+                            attribute=lambda e: e.superheat_f,
                         ),
                         DaikinOneEquipmentSensor(
+                            # key kept from when this was mislabeled a temperature (see above)
                             description=SensorEntityDescription(
                                 key="liquid_temperature",
-                                name="Liquid Temperature",
+                                name="Subcooling",
                                 has_entity_name=True,
                                 state_class=SensorStateClass.MEASUREMENT,
-                                device_class=SensorDeviceClass.TEMPERATURE,
-                                native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-                                icon="mdi:thermometer",
+                                native_unit_of_measurement=UnitOfTemperature.FAHRENHEIT,
+                                suggested_display_precision=1,
+                                icon="mdi:thermometer-chevron-down",
                             ),
                             data=data,
                             device=equipment,
-                            attribute=lambda e: e.liquid_temperature.celsius if e.liquid_temperature else None,
+                            attribute=lambda e: e.subcooling_f,
                         ),
                         DaikinOneEquipmentSensor(
                             description=SensorEntityDescription(
